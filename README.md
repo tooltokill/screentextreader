@@ -11,9 +11,10 @@ dynobo, licensed under the GPL-3.0 (see [License and credits](#license-and-credi
 - Select any area on the screen; the recognized text is copied to the clipboard.
 - Works on difficult backgrounds: light text on dark or busy images (e.g. memes, photos,
   starry skies), dark text on gradients or textured backgrounds.
-- Languages included in the Windows installer: English, Russian, Ukrainian, German,
-  French, Arabic, Japanese and Chinese (simplified and traditional). More languages can
-  be downloaded from within the app.
+- Recognizes all installed languages at once, no need to select one: English, Russian,
+  Ukrainian, German, French, Arabic, Japanese and Chinese (simplified and traditional)
+  are included in the Windows installer. More languages can be downloaded from within
+  the app.
 - Detects QR codes and barcodes.
 - Optional parsing of the result: URLs, e-mail addresses, paragraphs, single lines.
 - Runs in the system tray.
@@ -53,9 +54,9 @@ text to stdout, `--background-mode` to start in the tray).
 
 ## FAQ
 
-**The text is not recognized correctly.** Make sure the right language is selected in the
-settings menu (gear icon → "Languages"). A selection with some margin around the text
-usually helps.
+**The text is not recognized correctly.** All installed languages are used
+automatically. A selection with some margin around the text usually helps. To recognize
+only specific languages (faster), start it with e.g. `screentextreader -l rus eng`.
 
 **How do I add more languages?** Gear icon → "Languages" → "add/remove …", then download
 the languages you need.

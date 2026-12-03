@@ -131,7 +131,7 @@ class MenuButton(QtWidgets.QToolButton):
         message_box.exec()
 
     @QtCore.Slot(QtGui.QAction)
-    def on_item_click(self, action: QtGui.QAction) -> None:  # noqa: PLR0911, C901
+    def on_item_click(self, action: QtGui.QAction) -> None:  # noqa: PLR0911
         action_name = action.objectName()
         group = action.actionGroup()
         group_name = group.objectName() if group else None
@@ -172,15 +172,6 @@ class MenuButton(QtWidgets.QToolButton):
                 # If all detection methods are unselected, keep the clicked one active:
                 action.setChecked(True)
             self.settings.setValue(action_name, action.isChecked())
-            return
-
-        if group_name == "language_group":
-            languages = [a.objectName() for a in group.actions() if a.isChecked()]
-            if not languages:
-                # If all languages are unselected, keep the clicked one active:
-                languages = [action_name]
-                action.setChecked(True)
-            self.settings.setValue("language", languages)
             return
 
     @QtCore.Slot()
@@ -320,23 +311,11 @@ class MenuButton(QtWidgets.QToolButton):
         menu.addAction(action)
 
     def _add_languages_section(self, menu: QtWidgets.QMenu) -> None:
-        overflow_languages_count = 7
-        if len(self.installed_languages) <= overflow_languages_count:
-            language_menu = menu
-        else:
-            language_menu = QtWidgets.QMenu("select", menu)
-            language_menu.setObjectName("language_menu")
-            menu.addMenu(language_menu)
-
-        language_group = QtGui.QActionGroup(language_menu)
-        language_group.setObjectName("language_group")
-        language_group.setExclusive(False)
-        for language in self.installed_languages:
-            action = QtGui.QAction(language, language_group)
-            action.setObjectName(language)
-            action.setCheckable(True)
-            action.setChecked(language in str(self.settings.value("language")))
-            language_menu.addAction(action)
+        # Text is always recognized in all installed languages, so they are only listed
+        action = QtGui.QAction(", ".join(self.installed_languages), menu)
+        action.setObjectName("installed_languages")
+        action.setEnabled(False)
+        menu.addAction(action)
 
         if self.has_language_manager:
             # L10N: Entry in main menu's 'Languages' section. Shown in prebuilt package.

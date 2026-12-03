@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.1.0 (2026-12-03)
+
+- Text is always recognized in all installed languages at once; selecting a language is
+  no longer needed (the menu lists the languages in use). Specific languages can still
+  be chosen on the command line, e.g. `screentextreader -l rus eng`.
+- Trade-offs of recognizing all 9 bundled languages at once (compared to one language):
+  4–6x slower (e.g. a line 0.15 s → 0.6 s, a meme 0.5 s → 3 s), Chinese and Japanese
+  text is recognized much worse, and on busy backgrounds and in mixed Latin/Cyrillic
+  text single letters can be read in the wrong alphabet.
+
 ## v1.0.0 (2026-12-03)
 
 First release of ScreenTextReader, a modified version of

@@ -50,27 +50,13 @@ def test_disable_language_manager(monkeypatch, menu_btn_without_lang_man):
     assert "please refer to the documentation" in messages_shown[0].lower()
 
 
-def test_languages_section_does_overflow(qtbot, menu_btn):
-    threshold = 8
-    # Test does _not_ overflow below threshold
-    menu_btn.installed_languages = [str(i) for i in range(threshold - 1)]
+def test_languages_section_lists_installed_languages(menu_btn):
+    menu_btn.installed_languages = ["eng", "rus", "deu"]
     menu_btn.menu().aboutToShow.emit()
 
-    select_menu = menu_btn.findChild(QtWidgets.QMenu, "language_menu")
-    assert not select_menu
-
-    language_group = menu_btn.findChild(QtGui.QActionGroup, "language_group")
-    assert len(language_group.children()) == threshold - 1
-
-    # Test _does_ overflow on threshold
-    menu_btn.installed_languages = [str(i) for i in range(threshold)]
-    menu_btn.menu().aboutToShow.emit()
-
-    select_menu = menu_btn.findChild(QtWidgets.QMenu, "language_menu")
-    assert select_menu
-
-    language_group = select_menu.findChild(QtGui.QActionGroup, "language_group")
-    assert len(language_group.children()) == threshold
+    action = menu_btn.findChild(QtGui.QAction, "installed_languages")
+    assert action.text() == "eng, rus, deu"
+    assert not action.isEnabled()
 
 
 def test_close_triggered(qtbot, menu_btn):
@@ -90,25 +76,6 @@ def test_open_url_triggered(qtbot, menu_btn):
             continue
         with qtbot.wait_signal(menu_btn.com.on_open_url, timeout=1000):
             action.trigger()
-
-
-def test_language_group(menu_btn):
-    langs = ["afr", "deu", "eng"]
-    menu_btn.installed_languages = langs
-    menu_btn.menu().aboutToShow.emit()
-
-    # enabling all
-    settings_group = menu_btn.findChild(QtGui.QActionGroup, "language_group")
-    for action in settings_group.children():
-        action.trigger()
-
-    assert menu_btn.settings.value("language") == langs
-
-    # disabling all should last one be enabled
-    for action in settings_group.children():
-        action.trigger()
-
-    assert menu_btn.settings.value("language") == [langs[-1]]
 
 
 def test_detection_group(menu_btn):

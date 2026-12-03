@@ -14,7 +14,7 @@ def detect(
     image: QtGui.QImage,
     tesseract_bin_path: Path,
     tessdata_path: Path | None,
-    language: str,
+    language: str | list[str],
     *,
     detect_mode: DetectionMode,
     parse_text: bool,

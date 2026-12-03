@@ -37,6 +37,24 @@ Days: TypeAlias = int
 Seconds: TypeAlias = float
 
 
+# Tesseract data files which are no languages for text recognition
+_NON_LANGUAGES = {"osd", "equ"}
+
+# Recognized first, in this order
+_PREFERRED_LANGUAGES = ["eng", "rus", "ukr", "deu", "fra"]
+
+# Right-to-left and CJK languages are recognized last (see _get_ocr_languages)
+_LAST_LANGUAGES_PREFIXES = ("ara", "heb", "fas", "urd", "chi_", "jpn", "kor")
+
+
+def _language_priority(language: str) -> tuple[int, int, str]:
+    if language in _PREFERRED_LANGUAGES:
+        return (0, _PREFERRED_LANGUAGES.index(language), language)
+    if language.startswith(_LAST_LANGUAGES_PREFIXES):
+        return (2, 0, language)
+    return (1, 0, language)
+
+
 class Communicate(QtCore.QObject):
     """Application's communication bus."""
 
@@ -109,6 +127,9 @@ class ScreenTextReaderApp(QtWidgets.QApplication):
         self.windows: dict[int, Window] = {}
         self.cli_mode = args.get("cli_mode", False)
         self.installed_languages = ["eng"]
+        # Text is recognized in all installed languages, unless specific languages
+        # are requested on the command line (-l/--language).
+        self.cli_languages = args.get("language")
         self.screenshot_handler_name = args.get("screenshot_handler")
         self.clipboard_handler_name = args.get("clipboard_handler")
         self.notification_handler_name = args.get("notification_handler")
@@ -217,7 +238,7 @@ class ScreenTextReaderApp(QtWidgets.QApplication):
             screen=self.display_screens[index],
             index=index,
             settings=self.settings,
-            installed_languages=self.installed_languages,
+            installed_languages=self._get_ocr_languages(),
             debug_language_manager=self._DEBUG_LANGUAGE_MANAGER,
         )
         window.com.on_esc_key_pressed.connect(
@@ -350,7 +371,7 @@ class ScreenTextReaderApp(QtWidgets.QApplication):
             image=cropped_screenshot,
             tesseract_bin_path=tesseract_bin_path,
             tessdata_path=tessdata_path,
-            language=self.settings.value("language"),
+            language=self._get_ocr_languages(),
             detect_mode=detection_mode,
             parse_text=bool(self.settings.value("parse-text", type=bool)),
         )
@@ -456,6 +477,11 @@ class ScreenTextReaderApp(QtWidgets.QApplication):
         )
         self._sanitize_language_setting()
 
+        # Windows created before the languages were known show them in their menu
+        for window in self.windows.values():
+            if window.menu_button is not None:
+                window.menu_button.installed_languages = self._get_ocr_languages()
+
     @QtCore.Slot()
     def _open_language_manager(self) -> None:
         """Open url in default browser, then hide to tray or exit."""
@@ -469,6 +495,27 @@ class ScreenTextReaderApp(QtWidgets.QApplication):
             self._update_installed_languages
         )
         self.language_window.exec()
+
+    def _get_ocr_languages(self) -> list[str]:
+        """Languages for text recognition: all installed ones, or the CLI selection.
+
+        Tesseract uses the first language for the layout analysis. Starting with e.g.
+        Arabic makes it read columns from right to left, and Chinese/Japanese models
+        degrade results when mixed with others. Therefore the order is: English,
+        other Latin/Cyrillic languages, then right-to-left and CJK languages. Languages
+        given on the command line keep their order.
+        """
+        available = [
+            lang for lang in self.installed_languages if lang not in _NON_LANGUAGES
+        ] or list(self.installed_languages)
+
+        requested = self.cli_languages
+        if isinstance(requested, str):
+            requested = [requested]
+        if selected := [lang for lang in requested or [] if lang in available]:
+            return selected  # keep the order chosen by the user
+
+        return sorted(available, key=_language_priority)
 
     @QtCore.Slot(list)
     def _sanitize_language_setting(

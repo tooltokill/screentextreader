@@ -31,3 +31,26 @@ def test_sanitize_active_language(qapp, monkeypatch, active, available, sanitize
     finally:
         for k in settings.allKeys():
             settings.remove(k)
+
+
+@pytest.mark.parametrize(
+    ("cli_languages", "installed", "expected"),
+    [
+        (None, ["eng", "rus", "deu"], ["eng", "rus", "deu"]),
+        ("rus", ["eng", "rus"], ["rus"]),
+        (["deu", "xyz"], ["eng", "deu"], ["deu"]),
+        (["xyz"], ["eng", "rus"], ["eng", "rus"]),
+        # English first, right-to-left & CJK last, no non-language data files
+        (
+            None,
+            ["ara", "chi_sim", "deu", "eng", "osd", "rus", "spa"],
+            ["eng", "rus", "deu", "spa", "ara", "chi_sim"],
+        ),
+        # Order given on the command line is kept
+        (["chi_sim", "eng"], ["chi_sim", "eng"], ["chi_sim", "eng"]),
+    ],
+)
+def test_get_ocr_languages(qapp, monkeypatch, cli_languages, installed, expected):
+    monkeypatch.setattr(qapp, "cli_languages", cli_languages)
+    monkeypatch.setattr(qapp, "installed_languages", installed)
+    assert qapp._get_ocr_languages() == expected
