@@ -5,10 +5,18 @@
 - Text is always recognized in all installed languages at once; selecting a language is
   no longer needed (the menu lists the languages in use). Specific languages can still
   be chosen on the command line, e.g. `screentextreader -l rus eng`.
-- Trade-offs of recognizing all 9 bundled languages at once (compared to one language):
-  4–6x slower (e.g. a line 0.15 s → 0.6 s, a meme 0.5 s → 3 s), Chinese and Japanese
-  text is recognized much worse, and on busy backgrounds and in mixed Latin/Cyrillic
-  text single letters can be read in the wrong alphabet.
+- Languages are recognized in groups: Latin & Cyrillic languages together, each
+  Chinese/Japanese and right-to-left language separately (mixing them in one run gives
+  wrong characters or reversed columns). For each line, the best recognized result of
+  all groups is used, so a selection can contain e.g. Russian and Chinese text. Of
+  simplified/traditional Chinese and Japanese, only the one which recognized the most
+  characters is used per selection (simplified Chinese on a near tie); similar text
+  can still come out in the other Chinese variant.
+  With the 9 bundled languages, recognition takes about 2x as long as with a single
+  language on multi-core CPUs (e.g. a line 0.12 s → 0.25 s, a meme 0.5 s → 1.5 s), up
+  to ~4x on dual-core CPUs. French accents are sometimes lost, and in mixed
+  Latin/Cyrillic text single letters can be read in the wrong alphabet.
+- Tests no longer use the settings and single-instance socket of an installed app.
 
 ## v1.0.0 (2026-12-03)
 

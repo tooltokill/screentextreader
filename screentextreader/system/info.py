@@ -168,11 +168,11 @@ def get_tesseract_bin_path(is_briefcase_package: bool) -> Path:
     """
     if is_briefcase_package:
         if sys.platform == "linux" or "bsd" in sys.platform:
-            bin_path = Path(__file__).resolve().parents[3] / "bin"
+            bin_path = get_package_root() / "bin"
         elif sys.platform == "win32":
-            bin_path = Path(__file__).resolve().parents[1] / "resources" / "tesseract"
+            bin_path = get_resources_path() / "tesseract"
         elif sys.platform == "darwin":
-            bin_path = Path(__file__).resolve().parents[3] / "app_packages" / "bin"
+            bin_path = get_package_root() / "app_packages" / "bin"
         else:
             raise ValueError(f"Platform {sys.platform} is not supported")
         extension = ".exe" if sys.platform == "win32" else ""

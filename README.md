@@ -49,6 +49,10 @@ screentextreader
 2. Select the area of the screen which contains the text.
 3. Paste the text wherever you need it.
 
+To keep it at hand, right-click ScreenTextReader in the Start menu and choose "Pin to
+taskbar". With "Keep in system tray" enabled in the settings menu, it stays in the tray
+and a click on the pinned icon starts a new capture right away.
+
 Run `screentextreader --help` for command line options (e.g. `--cli-mode` to print the
 text to stdout, `--background-mode` to start in the tray).
 
@@ -77,9 +81,6 @@ For the OCR tests, Tesseract must be found on the `PATH`, and on Windows the
 environment variable `TESSDATA_PREFIX` must point to its `tessdata` folder (e.g. the
 one in `screentextreader/resources/` after a build).
 
-Note: The tests use the default settings storage and data folder, so running them
-changes the settings (and may create `%LOCALAPPDATA%\screentextreader`) of an installed
-ScreenTextReader of the same user.
 
 ### Build the Windows installer
 

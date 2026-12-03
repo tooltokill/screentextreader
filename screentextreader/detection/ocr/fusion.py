@@ -6,8 +6,9 @@ by line: for every region of the image, the line with the highest confidence win
 """
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Hashable, Mapping
 from dataclasses import dataclass, field
+from typing import Any
 
 from screentextreader.detection.ocr.enhance import Variant
 
@@ -22,11 +23,12 @@ MIN_CONF = 40.0
 # noise from the background. For the original variant, the threshold is lower to
 # never lose text which only the original variant could see (e.g. text with medium
 # luminance, which both binarized variants remove).
-MIN_CONF_WITHOUT_EVIDENCE = {
+MIN_CONF_WITHOUT_EVIDENCE: dict[Hashable, float] = {
     Variant.ORIGINAL: 40.0,
     Variant.LIGHT_TEXT: 60.0,
     Variant.DARK_TEXT: 60.0,
 }
+DEFAULT_MIN_CONF_WITHOUT_EVIDENCE = 60.0
 
 # Two lines are considered the same region, if their intersection covers more than
 # this share of the smaller line.
@@ -35,7 +37,7 @@ OVERLAP_THRESHOLD = 0.3
 
 @dataclass
 class _Line:
-    variant: Variant
+    variant: Hashable
     block_num: int
     par_num: int
     words: list[dict] = field(default_factory=list)
@@ -92,7 +94,7 @@ class _Line:
         return " ".join(w["text"] for w in self.words)
 
 
-def _group_lines(variant: Variant, words: list[dict]) -> list[_Line]:
+def group_lines(variant: Hashable, words: list[dict]) -> list[_Line]:
     lines: dict[tuple[int, int, int], _Line] = {}
     for word in words:
         key = (word["block_num"], word["par_num"], word["line_num"])
@@ -104,11 +106,11 @@ def _group_lines(variant: Variant, words: list[dict]) -> list[_Line]:
     return list(lines.values())
 
 
-def _is_eligible(line: _Line) -> bool:
-    if line.variant == Variant.ORIGINAL:
+def _is_eligible(line: _Line, primary: Hashable, min_conf: float) -> bool:
+    if line.variant == primary:
         return True
     has_text = sum(c.isalnum() for c in line.text) >= 2  # noqa: PLR2004
-    return has_text and line.conf >= MIN_CONF
+    return has_text and line.conf >= min_conf
 
 
 def _renumber(lines: list[_Line]) -> list[dict]:
@@ -141,27 +143,42 @@ def _renumber(lines: list[_Line]) -> list[dict]:
     return words
 
 
-def merge(results: Mapping[Variant, list[dict]]) -> list[dict]:
+def merge(
+    results: Mapping[Any, list[dict]],
+    primary: Hashable = Variant.ORIGINAL,
+    min_conf_without_evidence: Mapping[Any, float] | None = None,
+    min_conf: float = MIN_CONF,
+) -> list[dict]:
     """Merge words detected in multiple variants into a single list of words.
 
     Args:
         results: Words (as returned by tesseract.perform_ocr) per variant. All variants
             must have been created from the same image with identical dimensions.
+        primary: Key of the reference result, which is changed as little as possible.
+        min_conf_without_evidence: Per key, the min. confidence of a line which no
+            line of another key overlaps (defaults: MIN_CONF_WITHOUT_EVIDENCE).
+        min_conf: Lines of other than the primary result below this mean confidence
+            are ignored.
 
     Returns:
-        Words of the best lines in reading order. If no additional variant improves
-        the result, the words of the original variant are returned unchanged.
+        Words of the best lines in reading order. If no other result improves the
+        primary one, the words of the primary result are returned unchanged.
     """
-    original_words = results.get(Variant.ORIGINAL, [])
+    thresholds = (
+        MIN_CONF_WITHOUT_EVIDENCE
+        if min_conf_without_evidence is None
+        else min_conf_without_evidence
+    )
+    original_words = results.get(primary, [])
 
     all_lines = [
         line
         for variant, words in results.items()
-        for line in _group_lines(variant, words)
+        for line in group_lines(variant, words)
     ]
-    candidates = [line for line in all_lines if _is_eligible(line)]
-    # Prefer original variant on equal confidence to change as little as possible
-    candidates.sort(key=lambda ln: (ln.score, ln.variant == Variant.ORIGINAL))
+    candidates = [line for line in all_lines if _is_eligible(line, primary, min_conf)]
+    # Prefer primary result on equal confidence to change as little as possible
+    candidates.sort(key=lambda ln: (ln.score, ln.variant == primary))
 
     # Greedily take the best lines. Only lines of *different* variants compete for
     # the same region: boxes of adjacent lines of one variant can overlap a lot,
@@ -171,13 +188,13 @@ def merge(results: Mapping[Variant, list[dict]]) -> list[dict]:
         if not any(line.variant != a.variant and line.overlaps(a) for a in accepted):
             accepted.append(line)
 
-    if all(line.variant == Variant.ORIGINAL for line in accepted):
+    if all(line.variant == primary for line in accepted):
         return original_words
 
     accepted = [
         ln
         for ln in accepted
-        if ln.conf >= MIN_CONF_WITHOUT_EVIDENCE[ln.variant]
+        if ln.conf >= thresholds.get(ln.variant, DEFAULT_MIN_CONF_WITHOUT_EVIDENCE)
         or any(o.variant != ln.variant and o.overlaps(ln) for o in all_lines)
     ]
     accepted.sort(key=lambda ln: (ln.top, ln.left))

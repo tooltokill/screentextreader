@@ -26,8 +26,25 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from screentextreader.detection.ocr.models import OEM, PSM, OcrResult, TessArgs
 from screentextreader.detection.ocr.transformers import email_address, url
-from screentextreader.gui import application, menu_button
+from screentextreader.gui import application, menu_button, settings, socket_server
 from screentextreader.system import info
+
+# Isolate the tests from an installed ScreenTextReader of the same user: own settings
+# storage, and an own single-instance socket (otherwise a running app would receive
+# "capture" messages from the tests).
+_TEST_SETTINGS_ORGANIZATION = "screentextreader_tests_app"
+settings.Settings.__init__.__defaults__ = (
+    _TEST_SETTINGS_ORGANIZATION,
+    "settings",
+    None,
+    None,
+)
+socket_server.SocketServer._name = f"screentextreader-tests-{os.getpid()}"
+
+
+def pytest_sessionfinish(session, exitstatus):
+    """Remove the settings written by the tests."""
+    QtCore.QSettings(_TEST_SETTINGS_ORGANIZATION, "settings").clear()
 
 
 @pytest.fixture(scope="session")

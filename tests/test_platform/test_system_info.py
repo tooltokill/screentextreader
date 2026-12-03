@@ -201,9 +201,12 @@ def test_get_tesseract_path_unknown_platform_raises(monkeypatch):
             )
 
 
-def test_get_tesseract_path_missing_binary_raises(monkeypatch):
+def test_get_tesseract_path_missing_binary_raises(monkeypatch, tmp_path):
     with monkeypatch.context() as m:
         m.setattr(info, "is_briefcase_package", lambda: True)
+        # Point to empty folders, as a build may have put the binary into resources
+        m.setattr(info, "get_resources_path", lambda: tmp_path)
+        m.setattr(info, "get_package_root", lambda: tmp_path)
         with pytest.raises(RuntimeError, match="Could not locate Tesseract binary"):
             _ = info.get_tesseract_bin_path(
                 is_briefcase_package=info.is_briefcase_package()
@@ -229,9 +232,16 @@ def test_get_tesseract_path_missing_tesseract_raises(monkeypatch):
     ],
 )
 def test_get_tessdata_path(
-    monkeypatch, caplog, is_briefcase, is_flatpak, has_prefix, expected_path_end
+    monkeypatch,
+    caplog,
+    tmp_path,
+    is_briefcase,
+    is_flatpak,
+    has_prefix,
+    expected_path_end,
 ):
-    data_file = info.config_directory() / "tessdata" / "mocked.traineddata"
+    # Temporary folder instead of the real data folder of an installed app
+    data_file = tmp_path / "tessdata" / "mocked.traineddata"
     data_file.parent.mkdir(parents=True, exist_ok=True)
     data_file.touch(exist_ok=True)
 
@@ -243,7 +253,7 @@ def test_get_tessdata_path(
                 m.setenv("TESSDATA_PREFIX", f"{data_file.resolve().parents[1]}")
 
             path_briefcase = info.get_tessdata_path(
-                config_directory=info.config_directory(),
+                config_directory=tmp_path,
                 is_packaged=info.is_packaged(),
             )
 
@@ -256,8 +266,9 @@ def test_get_tessdata_path(
         data_file.unlink()
 
 
-def test_get_tessdata_path_warn_on_win32(monkeypatch, caplog):
-    data_file = info.config_directory() / "tessdata" / "mocked.traineddata"
+def test_get_tessdata_path_warn_on_win32(monkeypatch, caplog, tmp_path):
+    # Temporary folder instead of the real data folder of an installed app
+    data_file = tmp_path / "tessdata" / "mocked.traineddata"
     data_file.parent.mkdir(parents=True, exist_ok=True)
     data_file.touch(exist_ok=True)
 
@@ -271,7 +282,7 @@ def test_get_tessdata_path_warn_on_win32(monkeypatch, caplog):
             with caplog.at_level(logging.WARNING):
                 caplog.clear()
                 _ = info.get_tessdata_path(
-                    config_directory=info.config_directory(),
+                    config_directory=tmp_path,
                     is_packaged=info.is_packaged(),
                 )
             assert "TESSDATA_PREFIX" in caplog.records[0].msg
