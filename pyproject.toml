@@ -1,0 +1,295 @@
+[build-system]
+requires = [ "hatchling" ]
+build-backend = "hatchling.build"
+
+[project]
+name = "screentextreader"
+version = "1.0.0"
+description = "OCR-powered screen-capture tool to capture information instead of images."
+keywords = [ "screenshot", "ocr", "capture", "clipboard" ]
+readme = "README.md"
+requires-python = ">=3.11"
+license = "GPL-3.0+"
+license-files = [ "LICENSE" ]
+authors = [ { name = "tooltokill" } ]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
+  "Programming Language :: Python",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Programming Language :: Python :: Implementation :: CPython",
+  "Topic :: Utilities",
+  "Topic :: Multimedia :: Graphics :: Capture :: Screen Capture",
+  "Intended Audience :: End Users/Desktop",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX :: Linux",
+  "Operating System :: MacOS",
+]
+dependencies = [
+  "shiboken6==6.12.0",
+  "PySide6-Essentials==6.12.0",
+  "jeepney==0.9.0",
+  "zxing-cpp==3.1.1",
+  "typing-extensions>=4.4.0; python_version<'3.12'",
+]
+
+[project.optional-dependencies]
+build = [ "babel" ]
+
+[project.urls]
+Homepage = "https://github.com/tooltokill/screentextreader"
+Issues = "https://github.com/tooltokill/screentextreader/issues"
+"Source Code" = "https://github.com/tooltokill/screentextreader"
+FAQs = "https://github.com/tooltokill/screentextreader#faq"
+Changelog = "https://github.com/tooltokill/screentextreader/blob/main/CHANGELOG.md"
+
+[project.scripts]
+screentextreader = "screentextreader.app:run"
+
+[tool.hatch.build]
+exclude = [ "*.po" ]
+artifacts = [ "*.mo" ]
+
+[dependency-groups]
+dev = [
+  "babel>=2.12.1",
+  "briefcase==0.4.4", # pinned because building relies on it!
+  "coverage[toml]>=6.5",
+  "mdformat-gfm>=0.3.6",
+  "mdformat-simple-breaks>=0.0.1",
+  "mdformat-frontmatter>=2.0.1",
+  "prek>=0.1.6",
+  "pydeps>=1.11.0",
+  "pytest-cov>=4.0.0",
+  "pytest-instafail>=0.5.0",
+  "pytest-qt>=4.2.0",
+  "pytest-xvfb>=3.0.0",
+  "pytest>=7.2.1",
+  "retry2>=0.9.5",
+  "rope>=1.7.0",
+  "ruff>=0.0.239",
+  "types-retry>=0.9.9.4",
+  "typing-extensions>=4.4.0",
+  "poethepoet>=0.29.0",
+  "ty>=0.0.58",
+]
+analysis = [ "radon>=5.1.0", "viztracer>=0.15.3", "vulture>=2.4" ]
+
+[tool.poe.tasks]
+
+locales-compile = "python bundle/l10n.py"
+locales-update = "python bundle/l10n.py --update-all"
+locales-create = "python bundle/l10n.py --create-new"
+
+icons-compile = [
+  { cmd = "pyside6-rcc screentextreader/resources/icons/resources.qrc -o screentextreader/gui/resources.py" },
+  { cmd = "sed -i '1i # ruff: noqa' screentextreader/gui/resources.py" },
+]
+
+security = [ { cmd = "uv audit --preview-features audit-command" } ]
+
+test = [
+  { cmd = "pytest" },
+  { cmd = "coverage lcov" },
+  { cmd = "coverage xml" },
+]
+quick-test = [ { cmd = "pytest -m 'not gui'" }, { cmd = "coverage lcov" } ]
+check = [
+  { cmd = "ruff check" },
+  { cmd = "ruff format --check --diff" },
+  { cmd = "mdformat --align-semantic-breaks-in-lists --end-of-line keep" },
+  { cmd = "ty check" },
+]
+format = [
+  { cmd = "ruff check --fix-only" },
+  { cmd = "ruff format" },
+  { ref = "locales-compile" },
+  { cmd = "mdformat --align-semantic-breaks-in-lists --end-of-line keep" },
+]
+chart = [
+  { cmd = "pydeps screentextreader --max-bacon=2 -o=pydeps.xdot -T=xdot" },
+  { cmd = "pydeps screentextreader --max-bacon=1 -o=pydeps_internal.xdot -T=xdot" },
+]
+bundle = [ { ref = "locales-compile" }, { cmd = "python bundle/build.py" } ]
+bundle-dev = [
+  { ref = "locales-compile" },
+  { cmd = "python bundle/build.py --dev" },
+]
+pre-commit = [ "format", "check", "quick-test", "chart" ]
+cicd-check = [ "format", "check", "security", "test" ]
+
+inspect-trace = "viztracer --open --log_gc --ignore_c_function -- screentextreader/app.py"
+inspect-trace-view = "vizviewer {args:result.json}"
+inspect-unused = "vulture screentextreader tests bundle"
+inspect_metrics = [
+  { cmd = "echo 'For metrics description see: https://radon.readthedocs.io/en/latest/intro.html'" },
+  { cmd = "echo '------[ Cyclomatic Complexity ]-------'" },
+  { cmd = "radon cc ." },
+  { cmd = "echo '------[ Maintainability Index ]-------'" },
+  { cmd = "radon mi ." },
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 88
+exclude = [ ".venv" ]
+
+[tool.ruff.lint]
+select = [
+  "F", # Pyflakes
+  "E", # pycodestyle
+  "I", # Isort
+  "D", # pydocstyle
+  "W", # warning
+  "UP", # pyupgrad
+  "N", # pep8-naming
+  "C90", # mccabe
+  "TRY", # tryceratops (exception handling)
+  "ANN", # flake8-annotations
+  "S", # flake8-bandits
+  "C4", # flake8-comprehensions
+  "B", # flake8-bugbear
+  "A", # flake8-builtins
+  "ISC", # flake8-implicit-str-concat
+  "ICN", # flake8-import-conventions
+  "T20", # flake8-print
+  "PYI", # flake8-pyi
+  "PT", # flake8-pytest-style
+  "Q", # flake8-quotes
+  "RET", # flake8-return
+  "SIM", # flake8-simplify
+  "PTH", # flake8-use-pathlib
+  "G", # flake8-logging-format
+  "PL", # pylint
+  "RUF", # meta rules (unused noqa)
+  "PL", # meta rules (unused noqa)
+  "PERF", # perflint
+]
+ignore = [
+  "E501", # Line too long (formatting is left to ruff format)
+  "D100", # Missing docstring in public module
+  "D101", # Missing docstring in public class
+  "D102", # Missing docstring in public method
+  "D103", # Missing docstring in public function
+  "D104", # Missing docstring in public package
+  "D107", # Missing docstring in __init__
+  "RET504", # Unnecessary assignement before return
+  "TRY003", # Avoid specifying long messages outside the exception class
+  "ISC001", # Rule conflicts with ruff's formatter
+  "PLR0913", # Too many arguments in function definition (> 5)
+  "PLC0415", # inmport should be at top-level of a file
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*" = [ "PLR2004", "PLR0917", "S101", "TID252", "ANN", "D" ]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.isort]
+known-first-party = [ "screentextreader" ]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.pytest.ini_options]
+testpaths = [ "tests" ]
+qt_api = "pyside6"
+xvfb_width = 1920
+xvfb_height = 1080
+addopts = [
+  "-vv",
+  "--durations=5",
+  "--showlocals",
+  "--instafail",
+  "--cov",
+  "--cov-report=xml",
+  "--cov-report=html",
+]
+markers = [ "gui: tests which require a graphical interface to run" ]
+
+[tool.coverage.run]
+source = [ "screentextreader" ]
+branch = true
+parallel = true
+omit = [  ]
+
+[tool.mdformat]
+wrap = 88
+number = true
+end_of_line = "keep"
+
+[tool.pydeps]
+no_show = true
+cluster = true
+max_cluster_size = 1
+
+[tool.briefcase]
+project_name = "screentextreader"
+bundle = "com.github.tooltokill"
+requirement_installer_args = [ "-vv" ]
+
+[tool.briefcase.app.screentextreader]
+formal_name = "ScreenTextReader"
+sources = [ "screentextreader" ]
+icon = "bundle/imgs/screentextreader"
+installer_icon = "bundle/imgs/screentextreader_install"
+installer_background = "bundle/imgs/screentextreader_install_bg"
+cleanup_paths = [
+  # Globs
+  "**/[pP]y[sS]ide6/*[qQ]t*[oO]pen[gG][lL]*",
+  "**/*.debug",
+  "**/*[lL]abs*",
+  "**/*[qQ]t[xX]ml*",
+  "**/*[qQ]t*[dD]esigner*",
+  "**/*[qQ]t*[hH]elp*",
+  "**/*[qQ]t*[pP]df*",
+  "**/*[qQ]t*[pP]rint[sS]upport*",
+  "**/*[qQ]t*[sS]ql*",
+  "**/*[qQ]t*[sS]tate[mM]achine*",
+  "**/*[qQ]t*[tT]est*",
+  "**/*[qQ]t*[lL]anguage[sS]erver*",
+  "**/*[qQ]t*[wW]eb[sS]ockets*",
+  "**/*[qQ]uick*",
+  "**/*[sS]cene*",
+  "**/*[uU]i[tT]ools*",
+  "**/*[vV]irtual[kK]eyboard*",
+  "**/*QtQml*",
+  "**/bin/pyside6-*",
+  "**/PySide6/[aA]ssistant*",
+  "**/PySide6/[dD]esigner*",
+  "**/PySide6/[lL]inguist*",
+  # Folders
+  "**/__pycache__",
+  "**/examples",
+  "**/libexec",
+  "**/plugins/designer",
+  "**/plugins/printsupport",
+  "**/plugins/qmltooling",
+  "**/plugins/sqldrivers",
+  "**/Qt/qml/QtQml",
+  "**/Qt/translations",
+  "**/tests",
+  "**/typesystems",
+  # Files
+  "**/PySide6/lrelease",
+  "**/PySide6/lupdate",
+  # Windows specific files
+  "**/ScreenTextReader.exe.metagen",
+  "**/ScreenTextReader.pdb",
+]
+
+[tool.briefcase.app.screentextreader.windows]
+use_full_install_path = false
+installer_background = "bundle/imgs/screentextreader_install_bg.bmp"
+installer_banner = "bundle/imgs/screentextreader_install_top.bmp"
+pre_uninstall_script = "bundle/scripts/uninstall_tessdata.bat"
+
+[tool.ty.src]
+include = [ "screentextreader/**/*.py", "tests/**/*.py", "bundle/**/*.py" ]
+exclude = [ "hatch_build.py" ]
+
