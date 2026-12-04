@@ -51,6 +51,8 @@ def pytest_sessionfinish(session, exitstatus):
 def qapp_cls():
     screentextreader = application.ScreenTextReaderApp
     screentextreader._exit_application = lambda *args, **kwargs: None
+    # Don't occupy the system-wide shortcut of an installed app
+    screentextreader._ENABLE_GLOBAL_HOTKEY = False
     return screentextreader
 
 

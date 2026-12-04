@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.2.0 (2026-12-04)
+
+- Windows: start a capture from any application with the shortcut **Ctrl+Alt+T**,
+  while ScreenTextReader runs (e.g. in the system tray).
+- Windows (installed app): new setting "Start with Windows" to start in the system tray
+  when logging in, so the shortcut is always available.
+- "Keep in system tray" is now enabled by default (for new installations).
+- Known limitations: the shortcut only works while the app runs (with "Keep in system
+  tray" disabled it exits after a capture); if another app already uses Ctrl+Alt+T,
+  it is not registered (see the log).
+
 ## v1.1.0 (2026-12-03)
 
 - Text is always recognized in all installed languages at once; selecting a language is

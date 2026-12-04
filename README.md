@@ -17,7 +17,7 @@ dynobo, licensed under the GPL-3.0 (see [License and credits](#license-and-credi
   the app.
 - Detects QR codes and barcodes.
 - Optional parsing of the result: URLs, e-mail addresses, paragraphs, single lines.
-- Runs in the system tray.
+- Runs in the system tray; on Windows, Ctrl+Alt+T starts a capture from any application.
 
 ## Installation
 
@@ -49,9 +49,12 @@ screentextreader
 2. Select the area of the screen which contains the text.
 3. Paste the text wherever you need it.
 
-To keep it at hand, right-click ScreenTextReader in the Start menu and choose "Pin to
-taskbar". With "Keep in system tray" enabled in the settings menu, it stays in the tray
-and a click on the pinned icon starts a new capture right away.
+**Shortcut (Windows):** While ScreenTextReader runs in the system tray (the default),
+press **Ctrl+Alt+T** in any application to start a capture. Enable "Start with Windows"
+in the settings menu (gear icon) to have it available right after logging in.
+
+You can also pin it: right-click ScreenTextReader in the Start menu and choose "Pin to
+taskbar". A click on the pinned icon starts a new capture right away.
 
 Run `screentextreader --help` for command line options (e.g. `--cli-mode` to print the
 text to stdout, `--background-mode` to start in the tray).

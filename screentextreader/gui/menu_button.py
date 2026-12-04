@@ -7,7 +7,9 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from screentextreader import __version__
 from screentextreader.gui.constants import URLS
+from screentextreader.gui.hotkey import HOTKEY_TEXT
 from screentextreader.gui.localization import _
+from screentextreader.system import autostart
 
 logger = logging.getLogger(__name__)
 
@@ -130,6 +132,14 @@ class MenuButton(QtWidgets.QToolButton):
         message_box.setText(text)
         message_box.exec()
 
+    @staticmethod
+    def _toggle_autostart(action: QtGui.QAction) -> None:
+        try:
+            autostart.set_enabled(action.isChecked())
+        except OSError:
+            logger.exception("Could not change start with Windows")
+        action.setChecked(autostart.is_enabled())
+
     @QtCore.Slot(QtGui.QAction)
     def on_item_click(self, action: QtGui.QAction) -> None:  # noqa: PLR0911
         action_name = action.objectName()
@@ -161,6 +171,10 @@ class MenuButton(QtWidgets.QToolButton):
 
         if action_name.startswith(("file:/", "https:/")):
             self.com.on_open_url.emit(action_name)
+            return
+
+        if action_name == "autostart":
+            self._toggle_autostart(action)
             return
 
         if group_name in ["settings_group", "postprocessing_group"]:
@@ -246,6 +260,23 @@ class MenuButton(QtWidgets.QToolButton):
             )
         )
         menu.addAction(action)
+
+        if autostart.is_supported():
+            # L10N: Entry in main menu's 'setting' section (Windows only)
+            action = QtGui.QAction(_("Start with Windows"), menu)
+            action.setObjectName("autostart")
+            action.setCheckable(True)
+            action.setChecked(autostart.is_enabled())
+            action.setToolTip(
+                # L10N: Tooltip of main menu's "Start with Windows" entry.
+                _("Start in the system tray when you log in to Windows.")
+                + "\n"
+                # L10N: Tooltip line. Do NOT translate "{shortcut}"!
+                + _("Start a capture from any application: {shortcut}").format(
+                    shortcut=HOTKEY_TEXT
+                )
+            )
+            menu.addAction(action)
 
         # L10N: Entry in main menu's 'setting' section
         action = QtGui.QAction(_("Check for update"), settings_group)

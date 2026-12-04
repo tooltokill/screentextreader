@@ -20,6 +20,7 @@ from screentextreader.gui import (
     utils,
 )
 from screentextreader.gui.dbus_application_service import DBusApplicationService
+from screentextreader.gui.hotkey import GlobalHotkey
 from screentextreader.gui.language_manager import LanguageManager
 from screentextreader.gui.settings import Settings
 from screentextreader.gui.socket_server import SocketServer
@@ -76,6 +77,9 @@ class ScreenTextReaderApp(QtWidgets.QApplication):
     # Only for testing purposes: forcefully enables language manager in settings menu
     # (Normally language manager is only available in pre-build version)
     _DEBUG_LANGUAGE_MANAGER = False
+
+    # Can be disabled, e.g. in tests, to not occupy the system-wide shortcut
+    _ENABLE_GLOBAL_HOTKEY = True
 
     def __init__(self, args: dict[str, Any]) -> None:
         super().__init__()
@@ -166,6 +170,13 @@ class ScreenTextReaderApp(QtWidgets.QApplication):
         )
         self.settings.com.on_value_changed.connect(self.tray.apply_setting_change)
         self.tray.show()
+
+        # Start a capture from any application via keyboard shortcut (Windows)
+        self.hotkey = (
+            GlobalHotkey(self, lambda: self._show_windows(delay_screenshot=True))
+            if self._ENABLE_GLOBAL_HOTKEY and not self.cli_mode
+            else None
+        )
 
         # Defer non-crucial init to faster be interactive
         QtCore.QTimer.singleShot(50, self._delayed_init)
@@ -548,6 +559,9 @@ class ScreenTextReaderApp(QtWidgets.QApplication):
 
         if hasattr(self, "_socket_server"):
             self._socket_server.close()
+
+        if (hotkey := getattr(self, "hotkey", None)) is not None:
+            hotkey.unregister()
 
         logger.info("Exit screentextreader")
         logger.debug(
